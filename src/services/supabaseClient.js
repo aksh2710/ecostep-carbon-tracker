@@ -5,8 +5,18 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Safe environment variable checking for both Vite and native browser runtime
+let SUPABASE_URL = null;
+let SUPABASE_ANON_KEY = null;
+
+try {
+  if (typeof import.meta !== 'undefined' && import.meta.env) {
+    SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+    SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  }
+} catch (e) {
+  // Gracefully handle environments without import.meta.env
+}
 
 // Initialise once; gracefully handle missing credentials in dev mode.
 let supabase = null;

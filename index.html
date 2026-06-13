@@ -23,6 +23,15 @@
 
   <!-- CSS Stylesheet -->
   <link rel="stylesheet" href="style.css">
+
+  <!-- Import Map for ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
+      }
+    }
+  </script>
 </head>
 
 <body>
@@ -652,7 +661,7 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 
 </html>
