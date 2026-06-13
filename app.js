@@ -2,6 +2,10 @@
 // Carbontrack AI / EcoStep - Core Application Script
 // ==========================================================================
 
+import { logEcoWin } from './src/services/supabaseClient.js';
+import { calculateRegionalEmissions, getDietBadgeMeta } from './src/utils/carbonCalculators.js';
+
+
 document.addEventListener('DOMContentLoaded', () => {
   // --- State Variables ---
   const state = {
@@ -46,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const viewSections = document.querySelectorAll('.view-section');
   const themeToggle = document.getElementById('theme-toggle');
   const themeIcon = document.getElementById('theme-icon');
-  
+
   // Dashboard Elements
   const totalSavedStatsEl = document.getElementById('total-saved-stats');
   const xpTextEl = document.getElementById('xp-text');
@@ -57,17 +61,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const reducedNumEl = document.getElementById('reduced-num');
   const reducedEquivalentEl = document.getElementById('reduced-equivalent');
   const dashboardCoachRecommendation = document.getElementById('dashboard-coach-recommendation');
-  
+
   // Calculator Elements
   const calcTabs = document.querySelectorAll('.calc-tab');
   const calcTabContents = document.querySelectorAll('.calc-tab-content');
   const calcSaveBtn = document.getElementById('save-calc-btn');
-  
+
   // Offset Elements
   const offsetTreesInput = document.getElementById('offset-trees');
   const offsetSolarInput = document.getElementById('offset-solar');
   const offsetWindInput = document.getElementById('offset-wind');
-  
+
   // Chat Elements
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
@@ -106,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     navButtons.forEach(button => {
       button.addEventListener('click', () => {
         const target = button.getAttribute('data-target');
-        
+
         // Update navigation UI
         navButtons.forEach(b => b.classList.remove('active'));
         button.classList.add('active');
@@ -144,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
     themeToggle.addEventListener('click', () => {
       const currentTheme = document.documentElement.getAttribute('data-theme');
       const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      
+
       document.documentElement.setAttribute('data-theme', newTheme);
       state.theme = newTheme;
 
@@ -155,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
         themeIcon.setAttribute('data-lucide', 'moon');
       }
       lucide.createIcons();
-      
+
       // Update charts options for colors if dark/light
       updateChartsTheme();
     });
@@ -230,6 +234,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('house-members').addEventListener('change', calculateFootprint);
     document.getElementById('clean-energy').addEventListener('change', calculateFootprint);
     document.getElementById('heating-source').addEventListener('change', calculateFootprint);
+    // Region selector — changes transport multiplier via carbonCalculators
+    document.getElementById('region-select').addEventListener('change', calculateFootprint);
     // Fallback direct name matching for diet profile inputs
     document.querySelectorAll('input[name="diet-profile"]').forEach(radio => {
       radio.addEventListener('change', calculateFootprint);
@@ -242,10 +248,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // Sync temporary calculator footprint to main state
       const finalFootprint = calculateFootprint();
       state.footprint = { ...finalFootprint };
-      
+
       // Update charts & stats UI
       updateUI();
-      
+
       // Flash animation on result card to confirm save
       const resultCard = document.querySelector('.calc-result-card');
       resultCard.style.transform = 'scale(1.02)';
@@ -257,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Trigger level-up pop or small XP alert
       addXP(15);
-      
+
       // Redirect to Dashboard
       setTimeout(() => {
         const dashNavBtn = document.querySelector('[data-target="dashboard"]');
@@ -272,18 +278,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const carDist = parseFloat(document.getElementById('car-dist').value);
     const publicTransit = parseFloat(document.getElementById('public-transit').value);
     const flights = parseFloat(document.getElementById('flights').value);
+    const region = document.getElementById('region-select').value;
 
-    let carCoef = 0; // tons CO2/mile
-    switch(carType) {
+    let carCoef = 0; // base tons CO2/mile
+    switch (carType) {
       case 'petrol-medium': carCoef = 0.00035; break;
       case 'petrol-large': carCoef = 0.00048; break;
-      case 'diesel': carCoef = 0.00031; break;
-      case 'hybrid': carCoef = 0.00018; break;
-      case 'electric': carCoef = 0.00008; break;
+      case 'diesel':       carCoef = 0.00031; break;
+      case 'hybrid':       carCoef = 0.00018; break;
+      case 'electric':     carCoef = 0.00008; break;
       default: carCoef = 0;
     }
 
-    const transportCarbon = (carDist * 52 * carCoef) + (publicTransit * 52 * 0.00015) + (flights * 0.9);
+    // Base transport calculation, then route through regional multiplier pipeline
+    const rawTransportCarbon = (carDist * 52 * carCoef) + (publicTransit * 52 * 0.00015) + (flights * 0.9);
+    const transportCarbon = calculateRegionalEmissions(rawTransportCarbon, region);
 
     // 2. HOUSEHOLD CALCULATIONS
     const members = parseInt(document.getElementById('house-members').value);
@@ -295,14 +304,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cleanEnergy) electricityCarbon = 0;
 
     let heatingBase = 0;
-    switch(heatingSource) {
-      case 'gas': heatingBase = 1.8; break;
+    switch (heatingSource) {
+      case 'gas':     heatingBase = 1.8; break;
       case 'electric': heatingBase = 0.8; break;
-      case 'oil': heatingBase = 2.5; break;
-      case 'wood': heatingBase = 0.4; break;
+      case 'oil':     heatingBase = 2.5; break;
+      case 'wood':    heatingBase = 0.4; break;
     }
 
-    const householdCarbon = (electricityCarbon + heatingBase) / members;
+    const householdCarbon = parseFloat(((electricityCarbon + heatingBase) / members).toFixed(2));
 
     // 3. DIET CALCULATIONS
     const dietProfile = document.querySelector('input[name="diet-profile"]:checked').value;
@@ -311,13 +320,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let dietBase = 1.7; // Medium/Average
     if (dietProfile === 'heavy-meat') dietBase = 2.8;
     if (dietProfile === 'vegetarian') dietBase = 0.8;
-    if (dietProfile === 'vegan') dietBase = 0.4;
+    if (dietProfile === 'vegan')      dietBase = 0.4;
 
     let wasteMultiplier = 1.0;
     if (wasteLevel === 1) wasteMultiplier = 0.85;
     if (wasteLevel === 3) wasteMultiplier = 1.25;
 
-    const dietCarbon = dietBase * wasteMultiplier;
+    const dietCarbon = parseFloat((dietBase * wasteMultiplier).toFixed(2));
 
     // 4. CONSUMPTION CALCULATIONS
     const clothingLevel = parseFloat(document.getElementById('clothing-shopping').value);
@@ -332,23 +341,49 @@ document.addEventListener('DOMContentLoaded', () => {
     if (techLevel === 1) techBase = 0.1;
     if (techLevel === 3) techBase = 0.7;
 
-    let spendingCarbon = clothingBase + techBase;
-    if (recycle) spendingCarbon *= 0.7; // 30% reduction
+    let spendingCarbon = parseFloat((clothingBase + techBase).toFixed(2));
+    if (recycle) spendingCarbon = parseFloat((spendingCarbon * 0.7).toFixed(2)); // 30% reduction
 
     // --- Dynamic update in calculator sidebar UI ---
-    const totalCalc = transportCarbon + householdCarbon + dietCarbon + spendingCarbon;
-    document.getElementById('calc-total-co2').textContent = totalCalc.toFixed(1);
-    document.getElementById('mini-breakdown-transport').textContent = `${transportCarbon.toFixed(1)} t`;
-    document.getElementById('mini-breakdown-household').textContent = `${householdCarbon.toFixed(1)} t`;
-    document.getElementById('mini-breakdown-diet').textContent = `${dietCarbon.toFixed(1)} t`;
-    document.getElementById('mini-breakdown-spending').textContent = `${spendingCarbon.toFixed(1)} t`;
-    document.getElementById('you-comp-val').textContent = `${totalCalc.toFixed(1)} t`;
+    const totalCalc = parseFloat((transportCarbon + householdCarbon + dietCarbon + spendingCarbon).toFixed(2));
+    document.getElementById('calc-total-co2').textContent = totalCalc.toFixed(2);
+    document.getElementById('mini-breakdown-transport').textContent = `${transportCarbon.toFixed(2)} t`;
+    document.getElementById('mini-breakdown-household').textContent = `${householdCarbon.toFixed(2)} t`;
+    document.getElementById('mini-breakdown-diet').textContent = `${dietCarbon.toFixed(2)} t`;
+    document.getElementById('mini-breakdown-spending').textContent = `${spendingCarbon.toFixed(2)} t`;
+    document.getElementById('you-comp-val').textContent = `${totalCalc.toFixed(2)} t`;
 
     // Adjust user progress bar on the US vs World scale
     // World Avg = 4.8t (30% width), US Avg = 16t (85% width)
     let fillPct = (totalCalc / 18.0) * 100;
     fillPct = Math.max(5, Math.min(100, fillPct));
-    document.getElementById('comparison-user-fill').style.width = `${fillPct}%`;
+    document.getElementById('comparison-user-fill').style.width = `${fillPct.toFixed(2)}%`;
+
+    // --- Passive Inline Diet Badges ---
+    // Map each diet profile to its dietBase for badge evaluation
+    const dietBadgeMap = {
+      'heavy-meat':  2.8,
+      'medium-meat': 1.7,
+      'vegetarian':  0.8,
+      'vegan':       0.4,
+    };
+    Object.entries(dietBadgeMap).forEach(([profileVal, base]) => {
+      const badgeEl = document.getElementById(`badge-${profileVal}`);
+      if (!badgeEl) return;
+      const meta = getDietBadgeMeta(base);
+
+      // Clear previous badge class
+      badgeEl.className = 'diet-inline-badge';
+      badgeEl.textContent = '';
+
+      if (meta.type === 'high') {
+        badgeEl.classList.add('diet-badge-amber');
+        badgeEl.textContent = `⚠ ${meta.label}`;
+      } else if (meta.type === 'eco') {
+        badgeEl.classList.add('diet-badge-green');
+        badgeEl.textContent = meta.label;
+      }
+    });
 
     return {
       transport: transportCarbon,
@@ -364,10 +399,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateUI() {
     const totalFootprint = state.footprint.transport + state.footprint.household + state.footprint.diet + state.footprint.spending;
-    
+
     // Update main emissions metric
     footprintNumEl.innerHTML = `${totalFootprint.toFixed(1)} <span class="unit">tons/yr</span>`;
-    
+
     // Compare footprint to average (National Avg assumed at 16 tons/yr)
     const pctDiff = ((16.0 - totalFootprint) / 16.0) * 100;
     if (pctDiff >= 0) {
@@ -384,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Reduced stats updates
     reducedNumEl.innerHTML = `${state.totalSaved.toFixed(1)} <span class="unit">kg</span>`;
     totalSavedStatsEl.textContent = `${state.totalSaved.toFixed(1)} kg`;
-    
+
     // Equivalent trees: 1 mature tree absorbs ~22kg of CO2 per year
     const treeEquiv = state.totalSaved / 22.0;
     if (treeEquiv < 1) {
@@ -397,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
     xpTextEl.textContent = `${state.xp} / ${state.xpNextLevel} XP`;
     const xpPct = (state.xp / state.xpNextLevel) * 100;
     xpProgressBar.style.width = `${xpPct}%`;
-    
+
     let levelName = "Eco Enthusiast";
     if (state.level === 1) levelName = "Eco Recruit";
     if (state.level === 3) levelName = "Carbon Warrior";
@@ -421,7 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.xp = state.xp - state.xpNextLevel;
       state.level += 1;
       state.xpNextLevel += 100; // scaling level targets
-      
+
       // Trigger levels popup
       triggerLevelUpPopup();
     }
@@ -432,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let levelName = "Carbon Warrior";
     if (state.level === 3) levelName = "Carbon Warrior";
     if (state.level >= 4) levelName = "Climate Hero";
-    
+
     popupTitle.textContent = `Level Up! Level ${state.level}`;
     popupMsg.textContent = `Excellent work! You've unlocked the ${levelName} level and earned special recognition.`;
     popupOverlay.classList.add('active');
@@ -460,13 +495,13 @@ document.addEventListener('DOMContentLoaded', () => {
         Ask Flora For More <i data-lucide="arrow-right"></i>
       </button>
     `;
-    
+
     // Wire up new dynamic button
     document.getElementById('dashboard-to-coach-btn-dynamic').addEventListener('click', () => {
       const coachNavBtn = document.querySelector('[data-target="coach"]');
       if (coachNavBtn) coachNavBtn.click();
     });
-    
+
     lucide.createIcons();
   }
 
@@ -573,12 +608,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const legendContainer = document.getElementById('composition-legend');
     const labels = ['Transport', 'Home Energy', 'Diet & Food', 'Consumption'];
     const colors = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6'];
-    
+
     legendContainer.innerHTML = '';
     labels.forEach((label, idx) => {
       const value = breakdown[idx];
       const percentage = totalFootprint > 0 ? ((value / totalFootprint) * 100).toFixed(0) : 0;
-      
+
       const legendItem = document.createElement('div');
       legendItem.className = 'legend-item';
       legendItem.innerHTML = `
@@ -620,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderChallenges() {
     const container = document.getElementById('challenge-cards-container');
     const availableCountEl = document.getElementById('available-count');
-    
+
     container.innerHTML = '';
     let availableCount = 0;
 
@@ -659,22 +694,28 @@ document.addEventListener('DOMContentLoaded', () => {
     container.addEventListener('click', (e) => {
       const btn = e.target.closest('.challenge-btn');
       if (!btn) return;
-      
+
       const chId = parseInt(btn.getAttribute('data-id'));
       const chIndex = challenges.findIndex(c => c.id === chId);
-      
+
       if (chIndex > -1) {
         const challengeObj = challenges[chIndex];
-        
+
         // Disable log button and flag card visually
         btn.innerHTML = `<i data-lucide="check-circle"></i> Logged`;
         btn.setAttribute('disabled', 'true');
         btn.closest('.challenge-card').classList.add('completed');
-        
+
         // Add resources
         state.totalSaved += challengeObj.savings;
         state.completedChallengesCount += 1;
-        
+
+        // Log eco-win to Supabase live feed (fire-and-forget, non-blocking)
+        logEcoWin('Eco Ranger', challengeObj.text, parseFloat(challengeObj.savings.toFixed(2)))
+          .then(({ error }) => {
+            if (error) console.warn('[EcoStep] Could not log eco-win:', error.message);
+          });
+
         // Track stats counts for achievements
         if (challengeObj.category === 'transport') state.achievements.commuter.count++;
         if (challengeObj.category === 'diet') state.achievements.diet.count++;
@@ -689,17 +730,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function checkAchievements() {
     const listItems = document.getElementById('achievements-container').children;
-    
+
     // Helper to process progress
     const checkItem = (index, key) => {
       const ach = state.achievements[key];
       const li = listItems[index];
-      
+
       if (ach.count >= ach.threshold && !ach.unlocked) {
         ach.unlocked = true;
         li.className = 'achievement-item unlocked';
         li.querySelector('.ach-icon').innerHTML = '<i data-lucide="unlock"></i>';
-        
+
         // XP Reward for achievements
         addXP(50);
         lucide.createIcons();
@@ -777,7 +818,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', () => {
         const query = btn.getAttribute('data-query');
         appendChatMessage('user', query);
-        
+
         setTimeout(() => {
           const response = generateCoachResponse(query);
           appendChatMessage('flora', response);
@@ -789,9 +830,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function appendChatMessage(sender, text) {
     const msg = document.createElement('div');
     msg.className = `chat-msg ${sender}`;
-    
+
     const iconType = sender === 'flora' ? 'sparkles' : 'user';
-    
+
     msg.innerHTML = `
       <div class="msg-avatar">
         <i data-lucide="${iconType}"></i>
@@ -808,7 +849,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function generateCoachResponse(query) {
     const q = query.toLowerCase();
-    
+
     if (q.includes('energy') || q.includes('home') || q.includes('heat') || q.includes('thermostat') || q.includes('dryer')) {
       const idx = Math.floor(Math.random() * floraKnowledge.energy.length);
       return floraKnowledge.energy[idx];
@@ -825,7 +866,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const idx = Math.floor(Math.random() * floraKnowledge.offset.length);
       return floraKnowledge.offset[idx];
     }
-    
+
     // Default fallback
     const idx = Math.floor(Math.random() * floraKnowledge.default.length);
     return floraKnowledge.default[idx];
@@ -839,11 +880,11 @@ document.addEventListener('DOMContentLoaded', () => {
     offsetTreesInput.addEventListener('input', (e) => {
       state.offset.trees = parseInt(e.target.value);
       document.getElementById('offset-trees-val').textContent = state.offset.trees;
-      
+
       // Tree absorption: ~22kg CO2/year per tree
       const annualAbsorptionKg = state.offset.trees * 22;
       document.getElementById('offset-trees-co2').textContent = annualAbsorptionKg.toFixed(0);
-      
+
       updateOffsetSimulation();
     });
 
@@ -851,7 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.offset.solar = parseFloat(e.target.value);
       document.getElementById('offset-solar-val').textContent = state.offset.solar.toFixed(1);
       document.getElementById('offset-solar-co2').textContent = state.offset.solar.toFixed(1);
-      
+
       updateOffsetSimulation();
     });
 
@@ -859,18 +900,18 @@ document.addEventListener('DOMContentLoaded', () => {
       state.offset.wind = parseFloat(e.target.value);
       document.getElementById('offset-wind-val').textContent = state.offset.wind.toFixed(1);
       document.getElementById('offset-wind-co2').textContent = state.offset.wind.toFixed(1);
-      
+
       updateOffsetSimulation();
     });
   }
 
   function updateOffsetSimulation() {
     const totalFootprint = state.footprint.transport + state.footprint.household + state.footprint.diet + state.footprint.spending;
-    
+
     // Calculate total simulated offset in TONS
     const treesOffsetTons = (state.offset.trees * 22) / 1000.0;
     const totalOffsetTons = treesOffsetTons + state.offset.solar + state.offset.wind;
-    
+
     // Calculate total simulated cost
     const treesCost = state.offset.trees * 15;
     const solarCost = state.offset.solar * 25;
@@ -884,11 +925,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Percentage calculation
     let pctNeutral = totalFootprint > 0 ? (totalOffsetTons / totalFootprint) * 100 : 0;
     pctNeutral = Math.min(100, Math.max(0, pctNeutral));
-    
+
     const pctFill = document.getElementById('offset-net-progress');
     const pctLabel = document.getElementById('offset-pct-label');
     const statusText = document.getElementById('offset-status-text');
-    
+
     pctFill.style.width = `${pctNeutral}%`;
     pctLabel.textContent = `${pctNeutral.toFixed(0)}% Carbon Neutral`;
 

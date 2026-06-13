@@ -1,25 +1,30 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EcoStep | Track, Reduce & Offset Your Carbon Footprint</title>
-  <meta name="description" content="Calculate your daily carbon emissions, get personalized reduction challenges, chat with Flora your AI coach, and simulate your offset goals.">
-  
+  <meta name="description"
+    content="Calculate your daily carbon emissions, get personalized reduction challenges, chat with Flora your AI coach, and simulate your offset goals.">
+
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  
+
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  
+
   <!-- CSS Stylesheet -->
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <!-- Header / Navigation -->
   <header class="header">
@@ -30,7 +35,7 @@
         </div>
         <span class="logo-text">EcoStep<span class="logo-dot">.</span></span>
       </div>
-      
+
       <nav class="nav-bar">
         <button class="nav-btn active" data-target="dashboard">
           <i data-lucide="layout-dashboard"></i>
@@ -69,7 +74,7 @@
   <!-- Main Content Container -->
   <main class="main-content">
     <div class="content-wrapper">
-      
+
       <!-- ================= DASHBOARD VIEW ================= -->
       <section id="dashboard" class="view-section active">
         <div class="grid-container">
@@ -77,8 +82,9 @@
           <div class="card welcome-card col-span-2">
             <div class="welcome-text">
               <h2>Welcome back, <span class="user-highlight">Eco Ranger</span>!</h2>
-              <p>You've saved <strong id="total-saved-stats">0.0 kg</strong> of CO₂ this week. Keep going to reach the next tier!</p>
-              
+              <p>You've saved <strong id="total-saved-stats">0.0 kg</strong> of CO₂ this week. Keep going to reach the
+                next tier!</p>
+
               <div class="level-progress-container">
                 <div class="level-info">
                   <span class="level-badge" id="eco-level-badge">Level 2: Eco Enthusiast</span>
@@ -140,7 +146,8 @@
               <span class="badge badge-accent">Flora's Pick</span>
             </div>
             <div class="recommendation-content" id="dashboard-coach-recommendation">
-              <p>"Your transport emissions are currently your highest carbon source. Consider walking or biking for trips under 2 miles to cut up to 300kg of CO₂ annually!"</p>
+              <p>"Your transport emissions are currently your highest carbon source. Consider walking or biking for
+                trips under 2 miles to cut up to 300kg of CO₂ annually!"</p>
               <button class="btn btn-secondary btn-sm" id="dashboard-to-coach-btn">
                 Ask Flora For More <i data-lucide="arrow-right"></i>
               </button>
@@ -190,6 +197,18 @@
             <div class="card calc-form-card">
               <!-- Transport Tab -->
               <div class="calc-tab-content active" id="tab-transport">
+                <!-- Region Selector -->
+                <div class="form-group">
+                  <label for="region-select">Your Region
+                    <span class="val-display" style="font-size:0.8rem;font-weight:500;color:var(--text-muted)">Adjusts transport multiplier</span>
+                  </label>
+                  <select id="region-select" class="form-input">
+                    <option value="US" selected>🇺🇸 United States (×1.20)</option>
+                    <option value="IN">🇮🇳 India (×0.85)</option>
+                    <option value="EU">🇪🇺 European Union (×0.60)</option>
+                  </select>
+                </div>
+
                 <div class="form-group">
                   <label for="car-type">Primary Vehicle Type</label>
                   <select id="car-type" class="form-input">
@@ -201,19 +220,22 @@
                     <option value="electric">Electric Vehicle (EV)</option>
                   </select>
                 </div>
-                
+
                 <div class="form-group">
-                  <label for="car-dist">Car Distance Driven <span class="val-display"><span id="car-dist-val">150</span> miles/week</span></label>
+                  <label for="car-dist">Car Distance Driven <span class="val-display"><span id="car-dist-val">150</span>
+                      miles/week</span></label>
                   <input type="range" id="car-dist" min="0" max="600" step="10" value="150" class="form-range">
                 </div>
 
                 <div class="form-group">
-                  <label for="public-transit">Public Transit Use <span class="val-display"><span id="public-transit-val">5</span> hours/week</span></label>
+                  <label for="public-transit">Public Transit Use <span class="val-display"><span
+                        id="public-transit-val">5</span> hours/week</span></label>
                   <input type="range" id="public-transit" min="0" max="40" step="1" value="5" class="form-range">
                 </div>
 
                 <div class="form-group">
-                  <label for="flights">Flights Taken <span class="val-display"><span id="flights-val">2</span> flights/year</span></label>
+                  <label for="flights">Flights Taken <span class="val-display"><span id="flights-val">2</span>
+                      flights/year</span></label>
                   <input type="range" id="flights" min="0" max="15" step="1" value="2" class="form-range">
                 </div>
               </div>
@@ -232,7 +254,8 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="electricity">Monthly Electricity Bill <span class="val-display">$<span id="electricity-val">80</span>/month</span></label>
+                  <label for="electricity">Monthly Electricity Bill <span class="val-display">$<span
+                        id="electricity-val">80</span>/month</span></label>
                   <input type="range" id="electricity" min="10" max="400" step="5" value="80" class="form-range">
                 </div>
 
@@ -265,16 +288,18 @@
                       <div class="radio-card-body">
                         <i data-lucide="beef"></i>
                         <strong>Heavy Meat Eater</strong>
-                        <span>Frequent beef, pork & lamb</span>
+                        <span>Frequent beef, pork &amp; lamb</span>
+                        <span id="badge-heavy-meat" class="diet-inline-badge"></span>
                       </div>
                     </label>
-                    
+
                     <label class="radio-card">
                       <input type="radio" name="diet-profile" value="medium-meat" checked>
                       <div class="radio-card-body">
                         <i data-lucide="egg"></i>
                         <strong>Average Diet</strong>
                         <span>Mixed meats, poultry, dairy</span>
+                        <span id="badge-medium-meat" class="diet-inline-badge"></span>
                       </div>
                     </label>
 
@@ -284,6 +309,7 @@
                         <i data-lucide="salad"></i>
                         <strong>Vegetarian</strong>
                         <span>No meat, includes dairy/eggs</span>
+                        <span id="badge-vegetarian" class="diet-inline-badge"></span>
                       </div>
                     </label>
 
@@ -293,13 +319,15 @@
                         <i data-lucide="apple"></i>
                         <strong>Vegan</strong>
                         <span>100% plant-based emissions</span>
+                        <span id="badge-vegan" class="diet-inline-badge"></span>
                       </div>
                     </label>
                   </div>
                 </div>
 
                 <div class="form-group">
-                  <label for="food-waste">Food Waste Level <span class="val-display" id="food-waste-label">Moderate</span></label>
+                  <label for="food-waste">Food Waste Level <span class="val-display"
+                      id="food-waste-label">Moderate</span></label>
                   <input type="range" id="food-waste" min="1" max="3" step="1" value="2" class="form-range">
                   <div class="range-labels">
                     <span>Minimal (eat leftovers)</span>
@@ -312,7 +340,8 @@
               <!-- Spending Tab -->
               <div class="calc-tab-content" id="tab-spending">
                 <div class="form-group">
-                  <label for="clothing-shopping">New Clothing Purchases <span class="val-display" id="clothing-shopping-label">Average</span></label>
+                  <label for="clothing-shopping">New Clothing Purchases <span class="val-display"
+                      id="clothing-shopping-label">Average</span></label>
                   <input type="range" id="clothing-shopping" min="1" max="3" step="1" value="2" class="form-range">
                   <div class="range-labels">
                     <span>Rarely (Thrift/Repair)</span>
@@ -322,7 +351,8 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="tech-shopping">Tech & Appliance Upgrades <span class="val-display" id="tech-shopping-label">Normal</span></label>
+                  <label for="tech-shopping">Tech & Appliance Upgrades <span class="val-display"
+                      id="tech-shopping-label">Normal</span></label>
                   <input type="range" id="tech-shopping" min="1" max="3" step="1" value="2" class="form-range">
                   <div class="range-labels">
                     <span>Keep for years</span>
@@ -381,7 +411,7 @@
                 </div>
                 <span class="target-text">Global Sustainable Goal: <strong>&lt; 2.0 tons</strong> per year</span>
               </div>
-              
+
               <button class="btn btn-primary btn-block" id="save-calc-btn">
                 <i data-lucide="check-circle"></i> Update My Profile & Dashboard
               </button>
@@ -404,7 +434,7 @@
               <h3>Available Tasks</h3>
               <span class="badge badge-primary" id="available-count">5 Tasks</span>
             </div>
-            
+
             <div class="challenge-cards-list" id="challenge-cards-container">
               <!-- Challenges will be loaded dynamically by Javascript -->
             </div>
@@ -415,7 +445,7 @@
             <div class="card side-summary-card">
               <h3>Eco XP Ledger</h3>
               <p>Accumulate XP to unlock higher eco tiers.</p>
-              
+
               <div class="ledger-stats">
                 <div class="ledger-stat-item">
                   <div class="ledger-num" id="ledger-total-co2">0.0 kg</div>
@@ -462,7 +492,8 @@
       <section id="coach" class="view-section">
         <div class="section-intro">
           <h2>AI Eco-Coach</h2>
-          <p>Meet Flora, your personalized sustainability advisor. Ask her questions or review recommendations tailored to your calculator habits.</p>
+          <p>Meet Flora, your personalized sustainability advisor. Ask her questions or review recommendations tailored
+            to your calculator habits.</p>
         </div>
 
         <div class="coach-container card">
@@ -495,7 +526,8 @@
             </div>
 
             <form class="chat-input-area" id="chat-form">
-              <input type="text" id="chat-input" placeholder="Ask Flora a question about lowering your carbon footprint..." autocomplete="off">
+              <input type="text" id="chat-input"
+                placeholder="Ask Flora a question about lowering your carbon footprint..." autocomplete="off">
               <button type="submit" class="btn btn-primary btn-icon">
                 <i data-lucide="send"></i>
               </button>
@@ -522,8 +554,10 @@
                 <span><i data-lucide="tree-pine"></i> Plant Trees ($15/tree)</span>
                 <strong><span id="offset-trees-val">0</span> trees</strong>
               </div>
-              <input type="range" id="offset-trees" min="0" max="100" step="1" value="0" class="form-range slider-trees">
-              <span class="offset-calc-hint">Offsets approximately <span id="offset-trees-co2">0</span> kg CO₂ per year</span>
+              <input type="range" id="offset-trees" min="0" max="100" step="1" value="0"
+                class="form-range slider-trees">
+              <span class="offset-calc-hint">Offsets approximately <span id="offset-trees-co2">0</span> kg CO₂ per
+                year</span>
             </div>
 
             <div class="form-group offset-slider-group">
@@ -531,8 +565,10 @@
                 <span><i data-lucide="sun"></i> Solar Farms ($25/ton)</span>
                 <strong><span id="offset-solar-val">0</span> tons</strong>
               </div>
-              <input type="range" id="offset-solar" min="0" max="15" step="0.5" value="0" class="form-range slider-solar">
-              <span class="offset-calc-hint">Offsets approximately <span id="offset-solar-co2">0</span> tons CO₂ per year</span>
+              <input type="range" id="offset-solar" min="0" max="15" step="0.5" value="0"
+                class="form-range slider-solar">
+              <span class="offset-calc-hint">Offsets approximately <span id="offset-solar-co2">0</span> tons CO₂ per
+                year</span>
             </div>
 
             <div class="form-group offset-slider-group">
@@ -541,7 +577,8 @@
                 <strong><span id="offset-wind-val">0</span> tons</strong>
               </div>
               <input type="range" id="offset-wind" min="0" max="15" step="0.5" value="0" class="form-range slider-wind">
-              <span class="offset-calc-hint">Offsets approximately <span id="offset-wind-co2">0</span> tons CO₂ per year</span>
+              <span class="offset-calc-hint">Offsets approximately <span id="offset-wind-co2">0</span> tons CO₂ per
+                year</span>
             </div>
 
             <hr class="divider">
@@ -561,8 +598,9 @@
           <!-- Dynamic Visual Card -->
           <div class="card offset-visual-card">
             <h3>Visualizing Your Offsets</h3>
-            <p id="offset-status-text">Your offsets neutralise 0% of your carbon footprint. Grow your forest or fund projects to see the landscape transform!</p>
-            
+            <p id="offset-status-text">Your offsets neutralise 0% of your carbon footprint. Grow your forest or fund
+              projects to see the landscape transform!</p>
+
             <div class="landscape-box">
               <div class="sky-bg">
                 <div class="cloud-1"><i data-lucide="cloud"></i></div>
@@ -595,6 +633,10 @@
   <footer class="footer">
     <div class="footer-container">
       <p>© 2026 EcoStep. Powered by Google AI technology.</p>
+      <p class="footer-methodology">
+        Emissions calculations are macro-estimates derived from UN FAO and Our World in Data metrics.
+        Processing optimises for user behaviour patterns while prioritising client performance and browser privacy bounds.
+      </p>
     </div>
   </footer>
 
@@ -610,6 +652,7 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
+
 </html>
