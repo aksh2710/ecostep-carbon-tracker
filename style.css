@@ -1209,6 +1209,19 @@ a {
   color: var(--warning);
 }
 
+.rew-mood {
+  color: #8b5cf6; /* Soft violet/purple */
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.rew-mood i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+
 .challenge-btn {
   white-space: nowrap;
 }
@@ -1361,6 +1374,91 @@ a {
   padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--border);
 }
+
+/* Eco-Emotions Check-In */
+.emotions-checkin {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.emotions-checkin h4 {
+  font-size: 0.82rem;
+  margin-bottom: 0.6rem;
+  color: var(--text-main);
+  font-weight: 600;
+  text-align: left;
+}
+
+.emotion-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+
+.emotion-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.72rem;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.emotion-btn:hover {
+  background: var(--bg-secondary);
+  transform: translateY(-1px);
+  border-color: var(--text-muted);
+}
+
+.emotion-btn[data-emotion="anxious"].active {
+  background: rgba(139, 92, 246, 0.15); /* Soft Purple */
+  border-color: #8b5cf6;
+  color: #8b5cf6;
+}
+
+.emotion-btn[data-emotion="guilty"].active {
+  background: rgba(239, 68, 68, 0.12); /* Soft Red */
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.emotion-btn[data-emotion="motivated"].active {
+  background: rgba(16, 185, 129, 0.15); /* Soft Emerald */
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.emotion-btn[data-emotion="hopeful"].active {
+  background: rgba(245, 158, 11, 0.15); /* Soft Amber */
+  border-color: #f59e0b;
+  color: #d97706;
+}
+
+.emotion-btn[data-emotion="tired"].active {
+  background: rgba(100, 116, 139, 0.15); /* Soft Slate */
+  border-color: #64748b;
+  color: #64748b;
+}
+
+.current-mood-status {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: left;
+}
+
+.current-mood-status strong {
+  font-style: normal;
+  color: var(--text-main);
+}
+
 
 .coach-avatar {
   width: 70px;

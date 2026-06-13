@@ -31,18 +31,19 @@ document.addEventListener('DOMContentLoaded', () => {
       trees: 0,
       solar: 0,
       wind: 0
-    }
+    },
+    currentEmotion: null
   };
 
   // --- Constants / Data ---
   const challenges = [
-    { id: 1, text: "Commuted via public transit", savings: 4.5, xp: 20, category: "transport", icon: "bus" },
-    { id: 2, text: "Ate a fully plant-based lunch/dinner", savings: 2.8, xp: 15, category: "diet", icon: "salad" },
-    { id: 3, text: "Hung dried laundry instead of using dryer", savings: 1.5, xp: 10, category: "energy", icon: "wind" },
-    { id: 4, text: "Biked or walked for a trip under 2 miles", savings: 2.2, xp: 15, category: "transport", icon: "bike" },
-    { id: 5, text: "Avoided single-use plastics & recycled", savings: 0.8, xp: 10, category: "consumption", icon: "recycle" },
-    { id: 6, text: "Turned down heating thermostat by 1°C", savings: 1.8, xp: 10, category: "energy", icon: "thermometer-snowflake" },
-    { id: 7, text: "Unplugged vampire electronics all day", savings: 0.4, xp: 5, category: "energy", icon: "plug" }
+    { id: 1, text: "Commuted via public transit", savings: 4.5, xp: 20, category: "transport", icon: "bus", moodBenefit: "Reduces drive stress" },
+    { id: 2, text: "Ate a fully plant-based lunch/dinner", savings: 2.8, xp: 15, category: "diet", icon: "salad", moodBenefit: "Clean, light energy" },
+    { id: 3, text: "Hung dried laundry instead of using dryer", savings: 1.5, xp: 10, category: "energy", icon: "wind", moodBenefit: "Mindful outdoor time" },
+    { id: 4, text: "Biked or walked for a trip under 2 miles", savings: 2.2, xp: 15, category: "transport", icon: "bike", moodBenefit: "Boosts endorphins" },
+    { id: 5, text: "Avoided single-use plastics & recycled", savings: 0.8, xp: 10, category: "consumption", icon: "recycle", moodBenefit: "Clutter-free headspace" },
+    { id: 6, text: "Turned down heating thermostat by 1°C", savings: 1.8, xp: 10, category: "energy", icon: "thermometer-snowflake", moodBenefit: "Better sleep quality" },
+    { id: 7, text: "Unplugged vampire electronics all day", savings: 0.4, xp: 5, category: "energy", icon: "plug", moodBenefit: "Digital quiet vibe" }
   ];
 
   // --- DOM Elements ---
@@ -99,6 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupOffsetListeners();
     setupChallenges();
     setupChat();
+    setupEmotions();
     calculateFootprint(); // Initial run to sync UI state
     initCharts();
     updateUI();
@@ -676,6 +678,8 @@ document.addEventListener('DOMContentLoaded', () => {
               <span class="rew-co2">-${ch.savings} kg CO₂</span>
               <span>•</span>
               <span class="rew-xp">+${ch.xp} XP</span>
+              <span>•</span>
+              <span class="rew-mood"><i data-lucide="smile"></i> ${ch.moodBenefit}</span>
             </div>
           </div>
         </div>
@@ -827,6 +831,51 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function setupEmotions() {
+    const emotionBtns = document.querySelectorAll('.emotion-btn');
+    const indicator = document.getElementById('current-mood-indicator');
+
+    const emotionLabels = {
+      anxious: "Anxious 😟",
+      guilty: "Guilty 😔",
+      motivated: "Motivated 🌱",
+      hopeful: "Hopeful ☀️",
+      tired: "Tired 🥱"
+    };
+
+    const emotionResponses = {
+      anxious: "It's completely normal to feel overwhelmed or anxious about climate change. The scale of the problem is huge, but remember: small, consistent changes have a massive compound effect. Let's focus on one simple, stress-free action today—maybe turn off standby appliances?",
+      guilty: "Please don't feel guilty! Modern society is structured around carbon, and we are all doing our best within this system. Every adjustment is a win. Let's make one small, positive change today without any pressure.",
+      motivated: "I love that energy! Let's channel that motivation into action. We can look at high-impact habits like commuting via public transit or eating plant-based meals. What's your top green goal today?",
+      hopeful: "Your optimism is wonderful to see! Hope is the engine of change. Let's keep building a cleaner future together. What area are you most excited to tackle next?",
+      tired: "I completely understand action fatigue. Taking care of your mental energy is just as important. No need to do anything big today. Let's keep it super simple—maybe just read a tips card or shut down your PC early tonight."
+    };
+
+    emotionBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const emotion = btn.getAttribute('data-emotion');
+        const wasActive = btn.classList.contains('active');
+        
+        // Remove active class from all
+        emotionBtns.forEach(b => b.classList.remove('active'));
+        
+        if (wasActive) {
+          state.currentEmotion = null;
+          indicator.innerHTML = 'Select a mood for tailored advice.';
+        } else {
+          state.currentEmotion = emotion;
+          btn.classList.add('active');
+          indicator.innerHTML = `Current feeling: <strong>${emotionLabels[emotion]}</strong>`;
+          
+          // Flora responds to the mood change
+          setTimeout(() => {
+            appendChatMessage('flora', emotionResponses[emotion]);
+          }, 450);
+        }
+      });
+    });
+  }
+
   function appendChatMessage(sender, text) {
     const msg = document.createElement('div');
     msg.className = `chat-msg ${sender}`;
@@ -849,27 +898,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function generateCoachResponse(query) {
     const q = query.toLowerCase();
+    let baseResponse = "";
 
     if (q.includes('energy') || q.includes('home') || q.includes('heat') || q.includes('thermostat') || q.includes('dryer')) {
       const idx = Math.floor(Math.random() * floraKnowledge.energy.length);
-      return floraKnowledge.energy[idx];
-    }
-    if (q.includes('food') || q.includes('meat') || q.includes('beef') || q.includes('diet') || q.includes('vegan') || q.includes('vegetarian')) {
+      baseResponse = floraKnowledge.energy[idx];
+    } else if (q.includes('food') || q.includes('meat') || q.includes('beef') || q.includes('diet') || q.includes('vegan') || q.includes('vegetarian')) {
       const idx = Math.floor(Math.random() * floraKnowledge.diet.length);
-      return floraKnowledge.diet[idx];
-    }
-    if (q.includes('car') || q.includes('drive') || q.includes('fly') || q.includes('flight') || q.includes('transport') || q.includes('bus')) {
+      baseResponse = floraKnowledge.diet[idx];
+    } else if (q.includes('car') || q.includes('drive') || q.includes('fly') || q.includes('flight') || q.includes('transport') || q.includes('bus')) {
       const idx = Math.floor(Math.random() * floraKnowledge.transport.length);
-      return floraKnowledge.transport[idx];
-    }
-    if (q.includes('offset') || q.includes('tree') || q.includes('neutral') || q.includes('plant')) {
+      baseResponse = floraKnowledge.transport[idx];
+    } else if (q.includes('offset') || q.includes('tree') || q.includes('neutral') || q.includes('plant')) {
       const idx = Math.floor(Math.random() * floraKnowledge.offset.length);
-      return floraKnowledge.offset[idx];
+      baseResponse = floraKnowledge.offset[idx];
+    } else {
+      // Default fallback
+      const idx = Math.floor(Math.random() * floraKnowledge.default.length);
+      baseResponse = floraKnowledge.default[idx];
     }
 
-    // Default fallback
-    const idx = Math.floor(Math.random() * floraKnowledge.default.length);
-    return floraKnowledge.default[idx];
+    // Prepend emotion-based prefix if an emotion is active
+    if (state.currentEmotion) {
+      const prefixes = {
+        anxious: "Taking it step-by-step, remember we only need micro-changes: ",
+        guilty: "No pressure at all! To make it simple and stress-free: ",
+        motivated: "Awesome! Let's double-down on this: ",
+        hopeful: "Yes! Positive actions build a better world: ",
+        tired: "Let's keep it very low-effort today: "
+      };
+      return `${prefixes[state.currentEmotion]}${baseResponse}`;
+    }
+
+    return baseResponse;
   }
 
   // ==========================================================================
