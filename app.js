@@ -101,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupChallenges();
     setupChat();
     setupEmotions();
+    setupVerifiedLogger();
     calculateFootprint(); // Initial run to sync UI state
     initCharts();
     updateUI();
@@ -1083,6 +1084,307 @@ document.addEventListener('DOMContentLoaded', () => {
         windContainer.removeChild(windContainer.lastChild);
       }
     }
+  }
+
+  // --- Verified Logger Logic ---
+  function setupVerifiedLogger() {
+    const startOdoInput = document.getElementById('transit-start-odo');
+    const endOdoInput = document.getElementById('transit-end-odo');
+    const transitDistInput = document.getElementById('transit-distance');
+    const transitFuelSelect = document.getElementById('transit-fuel');
+    const transitClassSelect = document.getElementById('transit-class');
+    const transitModelInput = document.getElementById('transit-model');
+    const transitForm = document.getElementById('verified-transit-form');
+
+    const ocrDropzone = document.getElementById('ocr-dropzone');
+    const ocrFileInput = document.getElementById('ocr-file-input');
+    const ocrPreview = document.getElementById('ocr-preview-container');
+    const ocrFilename = document.getElementById('ocr-filename');
+    const ocrClearBtn = document.getElementById('ocr-clear-btn');
+    const ocrScanBtn = document.getElementById('ocr-scan-btn');
+    const ocrAlert = document.getElementById('ocr-result-alert');
+
+    const scope3CatSelect = document.getElementById('scope3-category');
+    const scope3ItemSelect = document.getElementById('scope3-item');
+    const scope3QtyLabel = document.getElementById('scope3-qty-label');
+    const scope3QtyInput = document.getElementById('scope3-qty');
+    const scope3Form = document.getElementById('scope3-form');
+
+    const logsTbody = document.getElementById('logs-history-tbody');
+    const logsCountEl = document.getElementById('db-logs-count');
+    const badgesContainer = document.getElementById('trend-badges-container');
+    const badgeAuditBtn = document.getElementById('badge-evaluate-btn');
+
+    function calcOdoDiff() {
+      const start = parseFloat(startOdoInput.value);
+      const end = parseFloat(endOdoInput.value);
+      if (!isNaN(start) && !isNaN(end) && end > start) {
+        transitDistInput.value = (end - start).toFixed(1);
+      }
+    }
+    startOdoInput.addEventListener('input', calcOdoDiff);
+    endOdoInput.addEventListener('input', calcOdoDiff);
+
+    transitForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const distance = parseFloat(transitDistInput.value);
+      if (isNaN(distance) || distance <= 0) return;
+
+      try {
+        const res = await fetch('/api/logs/transport', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            distance,
+            context: {
+              transportMode: 'driving',
+              fuel_type: transitFuelSelect.value,
+              vehicle_class: transitClassSelect.value,
+              vehicle_model: transitModelInput.value || 'Odometer Verified'
+            }
+          })
+        });
+        const data = await res.json();
+        if (data.log) {
+          transitForm.reset();
+          loadLogsHistory();
+        }
+      } catch (err) {
+        console.error('Failed to log journey:', err);
+      }
+    });
+
+    let selectedBase64Bill = null;
+    ocrDropzone.addEventListener('click', () => ocrFileInput.click());
+    
+    ocrFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        ocrFilename.textContent = file.name;
+        ocrDropzone.classList.add('hidden');
+        ocrPreview.classList.remove('hidden');
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          selectedBase64Bill = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    ocrClearBtn.addEventListener('click', () => {
+      ocrFileInput.value = '';
+      selectedBase64Bill = null;
+      ocrDropzone.classList.remove('hidden');
+      ocrPreview.classList.add('hidden');
+      ocrAlert.className = 'ocr-alert hidden';
+    });
+
+    ocrScanBtn.addEventListener('click', async () => {
+      if (!selectedBase64Bill) return;
+      ocrScanBtn.disabled = true;
+      ocrScanBtn.textContent = 'Scanning...';
+      
+      try {
+        const res = await fetch('/api/logs/ocr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ billImageBase64: selectedBase64Bill })
+        });
+        const data = await res.json();
+        
+        if (res.ok && data.log) {
+          ocrAlert.className = 'ocr-alert ocr-alert-success';
+          ocrAlert.innerHTML = `<strong>✓ OCR Ingestion Success!</strong> parsed exactly <strong>${data.log.raw_value} kWh</strong> (${data.log.calculated_co2e} kg CO₂e).`;
+          loadLogsHistory();
+        } else {
+          ocrAlert.className = 'ocr-alert ocr-alert-error';
+          ocrAlert.textContent = data.error || 'Failed to parse invoice statement.';
+        }
+      } catch (err) {
+        ocrAlert.className = 'ocr-alert ocr-alert-error';
+        ocrAlert.textContent = 'Server processing failure.';
+      } finally {
+        ocrScanBtn.disabled = false;
+        ocrScanBtn.textContent = 'Scan & Log';
+        ocrAlert.classList.remove('hidden');
+      }
+    });
+
+    const itemsMap = {
+      electronics: [
+        { value: 'smartphone', label: 'Smartphone (embedded manufacturing)' },
+        { value: 'laptop', label: 'Laptop (embedded manufacturing)' },
+        { value: 'smart_tv', label: 'Smart TV (embedded manufacturing)' }
+      ],
+      apparel: [
+        { value: 'cotton_tshirt', label: 'Cotton T-Shirt (lifecycle)' },
+        { value: 'polyester_tshirt', label: 'Polyester T-Shirt (lifecycle)' },
+        { value: 'jeans', label: 'Denim Jeans (lifecycle)' },
+        { value: 'leather_shoes', label: 'Leather Shoes (lifecycle)' }
+      ],
+      digital: [
+        { value: 'video_streaming', label: 'HD Streaming (hours)' },
+        { value: 'data_transfer', label: 'Cloud Data Transfer (GB)' },
+        { value: 'ai_llm_queries', label: 'AI LLM requests (10x calls)' }
+      ]
+    };
+
+    function populateScope3Items() {
+      const cat = scope3CatSelect.value;
+      scope3ItemSelect.innerHTML = '';
+      itemsMap[cat].forEach(opt => {
+        const el = document.createElement('option');
+        el.value = opt.value;
+        el.textContent = opt.label;
+        scope3ItemSelect.appendChild(el);
+      });
+      
+      if (cat === 'digital') {
+        const val = scope3ItemSelect.value;
+        scope3QtyLabel.textContent = `Quantity (${val === 'video_streaming' ? 'hours' : val === 'data_transfer' ? 'GBs' : 'sets of 10'})`;
+      } else {
+        scope3QtyLabel.textContent = 'Quantity (count)';
+      }
+    }
+
+    scope3CatSelect.addEventListener('change', populateScope3Items);
+    scope3ItemSelect.addEventListener('change', () => {
+      const cat = scope3CatSelect.value;
+      if (cat === 'digital') {
+        const val = scope3ItemSelect.value;
+        scope3QtyLabel.textContent = `Quantity (${val === 'video_streaming' ? 'hours' : val === 'data_transfer' ? 'GBs' : 'sets of 10'})`;
+      }
+    });
+    populateScope3Items();
+
+    scope3Form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const qty = parseInt(scope3QtyInput.value);
+      if (isNaN(qty) || qty <= 0) return;
+
+      try {
+        const res = await fetch('/api/logs/scope3', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            itemType: scope3ItemSelect.value,
+            quantity: qty
+          })
+        });
+        const data = await res.json();
+        if (data.log) {
+          scope3QtyInput.value = 1;
+          loadLogsHistory();
+        }
+      } catch (err) {
+        console.error('Failed to log Scope 3:', err);
+      }
+    });
+
+    async function loadLogsHistory() {
+      try {
+        const res = await fetch('/api/logs');
+        const data = await res.json();
+        if (data.logs) {
+          logsCountEl.textContent = `${data.logs.length} Loaded`;
+          logsTbody.innerHTML = '';
+          
+          if (data.logs.length === 0) {
+            logsTbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No verified logs logged yet.</td></tr>`;
+            return;
+          }
+
+          data.logs.forEach(l => {
+            const tr = document.createElement('tr');
+            const categoryLabels = {
+              transport: '🚗 Transport',
+              diet: '🥗 Diet',
+              energy: '⚡ Energy',
+              shopping: '🛍️ Shopping'
+            };
+
+            const details = l.metadata?.vehicle_model || l.metadata?.item_type || (l.category === 'energy' ? 'Electricity Utility' : 'Details');
+            const sourceBadge = `<span class="source-badge source-${l.data_source}">${l.data_source}</span>`;
+
+            tr.innerHTML = `
+              <td>${l.date}</td>
+              <td><strong>${categoryLabels[l.category] || l.category}</strong></td>
+              <td>${details}</td>
+              <td>${l.raw_value}</td>
+              <td><strong>${parseFloat(l.calculated_co2e).toFixed(2)}</strong> kg</td>
+              <td>${sourceBadge}</td>
+            `;
+            logsTbody.appendChild(tr);
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load logs:', err);
+      }
+    }
+
+    async function loadBadges() {
+      try {
+        const res = await fetch('/api/badges');
+        const data = await res.json();
+        if (data.badges) {
+          renderBadges(data.badges);
+        }
+      } catch (err) {
+        console.error('Failed to load badges:', err);
+      }
+    }
+
+    function renderBadges(unlockedList) {
+      badgesContainer.innerHTML = '';
+      const badgeTemplates = [
+        { id: 'carbon_cutter', name: 'Carbon Cutter', desc: 'Emissions below baseline average for 14 straight days.', icon: 'shield-check' },
+        { id: 'commute_champion', name: 'Commute Champion', desc: 'Achieved sustained 10% transport reduction.', icon: 'zap' }
+      ];
+
+      badgeTemplates.forEach(t => {
+        const isUnlocked = unlockedList.some(b => b.badge_id === t.id);
+        const progressStr = isUnlocked ? `Unlocked!` : `Pending Trend`;
+
+        const card = document.createElement('div');
+        card.className = `trend-badge-card ${isUnlocked ? 'unlocked' : ''}`;
+        card.innerHTML = `
+          <div class="trend-badge-icon">
+            <i data-lucide="${t.icon}"></i>
+          </div>
+          <h4>${t.name}</h4>
+          <p>${t.desc}</p>
+          <span class="log-badge ${isUnlocked ? 'label-green' : 'label-muted'}" style="margin-top:0.4rem; font-size: 0.65rem;">
+            ${progressStr}
+          </span>
+        `;
+        badgesContainer.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    badgeAuditBtn.addEventListener('click', async () => {
+      badgeAuditBtn.disabled = true;
+      badgeAuditBtn.innerHTML = `<i data-lucide="loader"></i> Evaluating...`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/badges/evaluate', { method: 'POST' });
+        const data = await res.json();
+        if (data.badges) {
+          renderBadges(data.badges);
+        }
+      } catch (err) {
+        console.error('Failed to run badge evaluation:', err);
+      } finally {
+        badgeAuditBtn.disabled = false;
+        badgeAuditBtn.innerHTML = `<i data-lucide="refresh-cw"></i> Run 30-Day Audit`;
+        lucide.createIcons();
+      }
+    });
+
+    loadLogsHistory();
+    loadBadges();
   }
 
   // --- Start App ---

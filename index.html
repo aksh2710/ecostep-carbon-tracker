@@ -54,6 +54,10 @@
           <i data-lucide="calculator"></i>
           <span>Calculator</span>
         </button>
+        <button class="nav-btn" data-target="verified-logger">
+          <i data-lucide="shield-check"></i>
+          <span>Verified Logger</span>
+        </button>
         <button class="nav-btn" data-target="challenges">
           <i data-lucide="zap"></i>
           <span>Challenges</span>
@@ -647,6 +651,164 @@
               <div class="progress-bar-fill offset-progress-fill" id="offset-net-progress" style="width: 0%;"></div>
               <span class="offset-percentage-indicator" id="offset-pct-label">0% Carbon Neutral</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VERIFIED LOGGER VIEW ================= -->
+      <section id="verified-logger" class="view-section">
+        <div class="section-intro">
+          <h2>Verified Activity Logger</h2>
+          <p>Bypass the honor system. Log real-time, dynamic data backed by physical audit paths, automated timelines, or utility bills.</p>
+        </div>
+
+        <div class="verified-logger-grid">
+          <!-- Column 1: Verified Loggers -->
+          <div class="logger-controls">
+            
+            <!-- Transit Logger (Odometer Verified) -->
+            <div class="card verified-card">
+              <h3><i data-lucide="navigation"></i> Transit Logger (Odometer Verified)</h3>
+              <form id="verified-transit-form" class="verified-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="transit-start-odo">Start Odometer (miles)</label>
+                    <input type="number" id="transit-start-odo" placeholder="e.g. 12450" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="transit-end-odo">End Odometer (miles)</label>
+                    <input type="number" id="transit-end-odo" placeholder="e.g. 12482" class="form-input">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="transit-distance">Journey Distance (miles) *</label>
+                  <input type="number" id="transit-distance" required placeholder="0.0" class="form-input">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="transit-fuel">Fuel Type</label>
+                    <select id="transit-fuel" class="form-select">
+                      <option value="petrol">Petrol (Gas)</option>
+                      <option value="diesel">Diesel</option>
+                      <option value="electric">Electric (EV)</option>
+                      <option value="hybrid">Hybrid</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="transit-class">Vehicle Class</label>
+                    <select id="transit-class" class="form-select">
+                      <option value="small_car">Compact Car</option>
+                      <option value="medium_car" selected>Sedan / Wagon</option>
+                      <option value="suv">SUV / Truck</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="transit-model">Vehicle Model (e.g. 2023 Honda Civic)</label>
+                  <input type="text" id="transit-model" placeholder="Required for validation audit" class="form-input">
+                </div>
+                <button type="submit" class="btn btn-primary w-full">Log Odometer Journey</button>
+              </form>
+            </div>
+
+            <!-- Utility Bill OCR Scanner -->
+            <div class="card verified-card">
+              <h3><i data-lucide="file-text"></i> Utility Bill Scanner (OCR Ingestion)</h3>
+              <p class="text-xs text-muted mb-3">Upload a utility statement to dynamically parse, verify, and log exact monthly energy (kWh).</p>
+              <div class="ocr-upload-zone" id="ocr-dropzone">
+                <input type="file" id="ocr-file-input" accept="image/*,application/pdf" class="hidden-input">
+                <label for="ocr-file-input" class="ocr-upload-label">
+                  <i data-lucide="upload-cloud"></i>
+                  <span>Click to upload image bill statement</span>
+                  <span class="text-xxs text-muted">PNG, JPG up to 10MB</span>
+                </label>
+              </div>
+              <div id="ocr-preview-container" class="hidden">
+                <div class="ocr-preview-file">
+                  <i data-lucide="image"></i> <span id="ocr-filename">bill.jpg</span>
+                </div>
+                <div class="flex gap-2 mt-3">
+                  <button id="ocr-clear-btn" type="button" class="btn btn-secondary flex-1">Clear</button>
+                  <button id="ocr-scan-btn" type="button" class="btn btn-primary flex-1">Scan & Log</button>
+                </div>
+              </div>
+              <div id="ocr-result-alert" class="ocr-alert hidden">
+                <!-- Filled dynamically -->
+              </div>
+            </div>
+
+            <!-- Scope 3 Lifecycle Logger -->
+            <div class="card verified-card">
+              <h3><i data-lucide="shopping-bag"></i> Scope 3 Lifecycle Logger</h3>
+              <form id="scope3-form" class="verified-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="scope3-category">Category</label>
+                    <select id="scope3-category" class="form-select">
+                      <option value="electronics">Consumer Electronics</option>
+                      <option value="apparel">Fast Fashion Apparel</option>
+                      <option value="digital">Digital & Cloud Footprint</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="scope3-item">Specific Item</label>
+                    <select id="scope3-item" class="form-select">
+                      <!-- Filled dynamically -->
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="scope3-qty" id="scope3-qty-label">Quantity (count)</label>
+                  <input type="number" id="scope3-qty" required min="1" value="1" class="form-input">
+                </div>
+                <button type="submit" class="btn btn-violet w-full">Record Scope 3 Footprint</button>
+              </form>
+            </div>
+
+          </div>
+
+          <!-- Column 2: Logs Feed & Active Badges -->
+          <div class="logger-feed">
+            
+            <!-- Historical Verified Logs -->
+            <div class="card feed-card">
+              <div class="feed-header">
+                <h3>Verified Logs History</h3>
+                <span class="log-badge label-active" id="db-logs-count">0 Loaded</span>
+              </div>
+              <div class="logs-table-container">
+                <table class="logs-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Category</th>
+                      <th>Detail</th>
+                      <th>Value</th>
+                      <th>Carbon Impact</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody id="logs-history-tbody">
+                    <!-- Logs populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Trend Badges unlocked -->
+            <div class="card feed-card">
+              <div class="feed-header">
+                <h3>Active Trend Badges</h3>
+                <button class="btn btn-secondary btn-sm" id="badge-evaluate-btn">
+                  <i data-lucide="refresh-cw"></i> Run 30-Day Audit
+                </button>
+              </div>
+              <p class="text-xs text-muted mb-3">These badges are verified using backend trend-analysis models over 30 days of data.</p>
+              <div class="badges-trend-grid" id="trend-badges-container">
+                <!-- Badges populated dynamically -->
+              </div>
+            </div>
+
           </div>
         </div>
       </section>
